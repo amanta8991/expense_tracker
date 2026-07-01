@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trackr — Personal Expense Tracker</title>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --m: #800020;
+    --m-dark: #5C0016;
+    --m-light: #9A0028;
+    --m-soft: #FDF0F2;
+    --m-border: #F2CDD3;
+    --white: #FFFFFF;
+    --off: #FAF8F8;
+    --g100: #F0EEEE;
+    --g200: #E4E0E0;
+    --g400: #A89898;
+    --g600: #6B5555;
+    --g900: #1C1010;
+    --green: #2A7A4B;
+    --red: #C0392B;
+    --amber: #B87020;
+  }
+
+  body { font-family: 'Inter', sans-serif; background: var(--off); color: var(--g900); line-height: 1.5; }
+
+  /* NAV */
+  .nav {
+    background: var(--m); color: #fff;
+    height: 56px; padding: 0 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 10px rgba(92,0,22,.35);
+  }
+  .nav-brand { display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 700; }
+  .nav-icon { width: 28px; height: 28px; background: rgba(255,255,255,.15); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .nav-links { display: flex; gap: 2px; }
+  .nav-link {
+    color: rgba(255,255,255,.7); text-decoration: none; font-size: 13px; font-weight: 500;
+    padding: 7px 14px; border-radius: 7px; cursor: pointer; border: none; background: none;
+    font-family: inherit; transition: all .15s;
+  }
+  .nav-link:hover { background: rgba(255,255,255,.12); color: #fff; }
+  .nav-link.active { background: rgba(255,255,255,.18); color: #fff; }
+  .nav-avatar { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  /* mobile nav */
+  .hamburger { display: none; background: none; border: none; color: #fff; font-size: 22px; cursor: pointer; padding: 4px; }
+  @media (max-width:640px) {
+    .nav { padding: 0 16px; }
+    .nav-links { display: none; }
+    .nav-links.open {
+      display: flex; flex-direction: column; gap: 4px;
+      position: absolute; top: 56px; left: 0; right: 0;
+      background: var(--m-dark); padding: 12px 16px;
+      box-shadow: 0 6px 18px rgba(0,0,0,.25); z-index: 200;
+    }
+    .nav-links.open .nav-link { padding: 11px 14px; border-radius: 8px; font-size: 14px; }
+    .hamburger { display: flex; }
+    .nav-avatar { display: none; }
+  }
+
+  /* HERO */
+  .hero { background: linear-gradient(135deg, var(--m-dark), var(--m), var(--m-light)); color: #fff; padding: 32px 28px 54px; }
+  .hero h1 { font-size: clamp(18px,4vw,28px); font-weight: 700; margin-bottom: 5px; }
+  .hero p { font-size: 13px; opacity: .75; max-width: 480px; }
+  @media (max-width:640px) { .hero { padding: 24px 16px 44px; } }
+
+  /* PAGE */
+  .page { max-width: 1100px; margin: -28px auto 0; padding: 0 22px 60px; }
+  @media (max-width:640px) { .page { padding: 0 12px 50px; margin-top: -22px; } }
+
+  /* STATS GRID */
+  .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 22px; }
+  @media (max-width:800px) { .stats-grid { grid-template-columns: repeat(2,1fr); } }
+  @media (max-width:440px) { .stats-grid { grid-template-columns: repeat(2,1fr); gap: 8px; } }
+  @media (max-width:320px) { .stats-grid { grid-template-columns: 1fr; } }
+
+  .scard { background: var(--white); border: 1px solid var(--g200); border-radius: 12px; padding: 16px 18px; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+  .scard.accent { border-top: 3px solid var(--m); }
+  .scard .sl { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--g400); margin-bottom: 7px; }
+  .scard .sv { font-size: clamp(16px,3vw,21px); font-weight: 700; }
+  .scard .ss { font-size: 11px; color: var(--g400); margin-top: 3px; }
+  .scard.pos .sv { color: var(--green); }
+  .scard.neg .sv { color: var(--red); }
+  @media (max-width:440px) { .scard { padding: 12px 13px; } .scard .ss { display: none; } }
+
+  /* MAIN LAYOUT */
+  .main-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; align-items: start; }
+  @media (max-width:860px) { .main-grid { grid-template-columns: 1fr; } }
+
+  /* CARD */
+  .card { background: var(--white); border: 1px solid var(--g200); border-radius: 13px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.04); margin-bottom: 18px; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .card-head h2 { font-size: 14px; font-weight: 700; }
+  .card-head span { font-size: 12px; color: var(--g400); }
+  @media (max-width:640px) { .card { padding: 15px; border-radius: 11px; } }
+
+  /* FORM */
+  .frow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  @media (max-width:500px) { .frow { grid-template-columns: 1fr; } }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--g600); margin-bottom: 5px; }
+  .field input, .field select {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--g200); border-radius: 8px;
+    font-size: 14px; font-family: inherit; outline: none; background: var(--off); color: var(--g900);
+    transition: border-color .15s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--m); background: var(--white); }
+  .submit-btn {
+    width: 100%; padding: 11px; background: var(--m); color: #fff; border: none;
+    border-radius: 9px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit;
+    transition: background .15s, transform .1s; margin-top: 4px;
+  }
+  .submit-btn:hover { background: var(--m-dark); }
+  .submit-btn:active { transform: scale(.98); }
+  .submit-btn:disabled { background: var(--g200); color: var(--g400); cursor: not-allowed; }
+
+  /* MONTH TABS */
+  .month-tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .mtab {
+    font-size: 12px; padding: 5px 13px; border-radius: 100px;
+    border: 1px solid var(--g200); background: var(--white); color: var(--g600);
+    cursor: pointer; font-family: inherit; transition: all .15s;
+  }
+  .mtab:hover { border-color: var(--m); color: var(--m); }
+  .mtab.active { background: var(--m); color: #fff; border-color: var(--m); }
+
+  /* FILTER CHIPS */
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 13px; }
+  .chip {
+    font-size: 11px; padding: 4px 12px; border-radius: 100px;
+    border: 1px solid var(--g200); background: var(--white); color: var(--g600);
+    cursor: pointer; font-family: inherit; transition: all .15s;
+  }
+  .chip:hover { border-color: var(--m); color: var(--m); }
+  .chip.active { background: var(--m); color: #fff; border-color: var(--m); }
+
+  /* EXPENSE ROWS */
+  .exp-row { display: flex; align-items: center; gap: 11px; padding: 11px 0; border-bottom: 1px solid var(--g100); }
+  .exp-row:last-child { border-bottom: none; }
+  .exp-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .exp-info { flex: 1; min-width: 0; }
+  .exp-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .exp-meta { font-size: 11px; color: var(--g400); margin-top: 1px; }
+  .exp-amt { font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .exp-del { background: none; border: none; color: var(--g200); cursor: pointer; font-size: 16px; padding: 2px 4px; line-height: 1; transition: color .15s; }
+  .exp-del:hover { color: var(--red); }
+  .empty { text-align: center; padding: 30px 16px; color: var(--g400); font-size: 13px; }
+  .empty span { display: block; font-size: 24px; margin-bottom: 7px; }
+
+  /* BAR */
+  .bar-row { margin-bottom: 13px; }
+  .bar-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .bar-head b { font-weight: 600; }
+  .bar-head span { color: var(--g400); }
+  .bar-track { background: var(--g100); border-radius: 100px; height: 7px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 100px; transition: width .5s cubic-bezier(.4,0,.2,1); }
+
+  /* BUDGET */
+  .bdg-section { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--g100); }
+  .bdg-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
+  .bdg-top b { font-weight: 700; }
+  .bdg-track { background: var(--g100); border-radius: 100px; height: 9px; overflow: hidden; margin-bottom: 12px; }
+  .bdg-fill { height: 100%; border-radius: 100px; transition: width .5s ease, background .5s ease; }
+  .bdg-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .bdg-row input { flex: 1; min-width: 120px; padding: 8px 11px; border: 1px solid var(--g200); border-radius: 8px; font-size: 13px; font-family: inherit; outline: none; background: var(--off); }
+  .bdg-row input:focus { border-color: var(--m); }
+  .bdg-row button { padding: 8px 14px; background: var(--m-soft); color: var(--m); border: 1px solid var(--m-border); border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .bdg-row button:hover { background: var(--m-border); }
+
+  /* ── REPORTS PAGE ── */
+  .page-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .page-sub { font-size: 13px; color: var(--g400); margin-bottom: 22px; }
+
+  .report-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width:700px) { .report-grid { grid-template-columns: 1fr; } }
+
+  .month-compare-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 13px; }
+  @media (max-width:500px) { .month-compare-row { grid-template-columns: 1fr; gap: 8px; } }
+  .month-card { background: var(--off); border-radius: 10px; padding: 14px; border: 1px solid var(--g200); }
+  .month-card .mc-month { font-size: 11px; color: var(--g400); margin-bottom: 4px; }
+  .month-card .mc-val { font-size: 20px; font-weight: 700; }
+  .month-card .mc-diff { font-size: 11px; margin-top: 4px; }
+  .month-card.best { border-top: 2px solid var(--green); }
+  .month-card.worst { border-top: 2px solid var(--red); }
+
+  .big-bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .big-bar-label { font-size: 12px; font-weight: 600; width: 90px; flex-shrink: 0; }
+  .big-bar-track { flex: 1; background: var(--g100); border-radius: 100px; height: 22px; overflow: hidden; }
+  .big-bar-fill { height: 100%; background: var(--m); border-radius: 100px; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; font-size: 11px; font-weight: 700; color: #fff; transition: width .6s cubic-bezier(.4,0,.2,1); }
+  .big-bar-fill.low { background: var(--green); }
+  .big-bar-fill.mid { background: var(--amber); }
+
+  /* ── SETTINGS PAGE ── */
+  .settings-grid { display: grid; grid-template-columns: 200px 1fr; gap: 22px; }
+  @media (max-width:700px) {
+    .settings-grid { grid-template-columns: 1fr; gap: 14px; }
+    .settings-nav { padding: 6px; }
+    .settings-nav .snav-item { display: inline-block; margin: 3px; }
+  }
+  .settings-nav { background: var(--white); border: 1px solid var(--g200); border-radius: 12px; padding: 10px; height: fit-content; }
+  .snav-item { padding: 9px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--g600); transition: all .15s; margin-bottom: 2px; display: block; }
+  .snav-item:hover { background: var(--off); color: var(--g900); }
+  .snav-item.active { background: var(--m-soft); color: var(--m); font-weight: 600; }
+  @media (max-width:700px) {
+    .snav-item { display: inline-block; margin: 3px 3px 3px 0; font-size: 12px; padding: 7px 12px; }
+  }
+  .settings-content { display: flex; flex-direction: column; gap: 18px; }
+  .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--g100); }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-info h4 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .setting-info p { font-size: 12px; color: var(--g400); }
+  .toggle { width: 44px; height: 24px; border-radius: 100px; background: var(--g200); border: none; cursor: pointer; position: relative; transition: background .2s; flex-shrink: 0; }
+  .toggle.on { background: var(--m); }
+  .toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .toggle.on::after { transform: translateX(20px); }
+  .profile-avatar { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, var(--m), #C0392B); display: flex; align-items: center; justify-content: center; font-size: 24px; color: #fff; font-weight: 700; margin-bottom: 14px; }
+  .input-plain { padding: 9px 12px; border: 1px solid var(--g200); border-radius: 8px; font-size: 14px; font-family: inherit; outline: none; background: var(--off); width: 100%; margin-bottom: 10px; }
+  .input-plain:focus { border-color: var(--m); background: var(--white); }
+  .save-btn { padding: 9px 22px; background: var(--m); color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .save-btn:hover { background: var(--m-dark); }
+  .danger-btn { padding: 9px 22px; background: #FDEAEA; color: var(--red); border: 1px solid #F5C6C6; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
+
+  /* FOOTER */
+  .footer { background: var(--m-dark); color: rgba(255,255,255,.5); text-align: center; padding: 18px; font-size: 12px; margin-top: 40px; }
+  .footer strong { color: rgba(255,255,255,.8); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+const CATS = {
+  food:      { label: "Food & groceries", color: "#800020" },
+  transport: { label: "Transport",        color: "#B85C00" },
+  rent:      { label: "Rent & bills",     color: "#5C3080" },
+  fun:       { label: "Entertainment",    color: "#C0870A" },
+  health:    { label: "Health",           color: "#1E7A4A" },
+  other:     { label: "Other",            color: "#5C7080" },
+};
+
+// realistic data going back ~2 months — mix of dates in May, June, July 2026
+const SEED = [
+  // May 2026
+  { id:1,  title:"Rewe grocery shop",        amount:44.20,  category:"food",      date:"2026-05-03" },
+  { id:2,  title:"Rent — May",               amount:480.00, category:"rent",      date:"2026-05-01" },
+  { id:3,  title:"U-Bahn monthly pass",      amount:49.00,  category:"transport", date:"2026-05-02" },
+  { id:4,  title:"Pharmacy — cold meds",     amount:12.80,  category:"health",    date:"2026-05-06" },
+  { id:5,  title:"Kino with flatmates",      amount:13.50,  category:"fun",       date:"2026-05-09" },
+  { id:6,  title:"Edeka top-up",             amount:22.60,  category:"food",      date:"2026-05-11" },
+  { id:7,  title:"Haircut",                  amount:18.00,  category:"other",     date:"2026-05-14" },
+  { id:8,  title:"Electricity bill",         amount:34.00,  category:"rent",      date:"2026-05-15" },
+  { id:9,  title:"Kebab lunch",              amount:6.50,   category:"food",      date:"2026-05-17" },
+  { id:10, title:"Spotify",                  amount:5.99,   category:"fun",       date:"2026-05-18" },
+  { id:11, title:"Train to Stuttgart",       amount:22.00,  category:"transport", date:"2026-05-20" },
+  { id:12, title:"Lidl grocery run",         amount:37.80,  category:"food",      date:"2026-05-23" },
+  { id:13, title:"Birthday dinner out",      amount:28.00,  category:"fun",       date:"2026-05-24" },
+  { id:14, title:"Internet bill",            amount:25.00,  category:"rent",      date:"2026-05-27" },
+  { id:15, title:"GNC vitamins",             amount:14.90,  category:"health",    date:"2026-05-29" },
+
+  // June 2026
+  { id:16, title:"Rent — June",              amount:480.00, category:"rent",      date:"2026-06-01" },
+  { id:17, title:"Deutschlandticket",        amount:49.00,  category:"transport", date:"2026-06-02" },
+  { id:18, title:"Edeka grocery run",        amount:38.40,  category:"food",      date:"2026-06-05" },
+  { id:19, title:"Döner after lecture",      amount:6.50,   category:"food",      date:"2026-06-06" },
+  { id:20, title:"Streaming — Netflix",      amount:13.99,  category:"fun",       date:"2026-06-08" },
+  { id:21, title:"Doctor visit co-pay",      amount:10.00,  category:"health",    date:"2026-06-10" },
+  { id:22, title:"Internet bill",            amount:25.00,  category:"rent",      date:"2026-06-15" },
+  { id:23, title:"Café latte habit",         amount:18.50,  category:"food",      date:"2026-06-16" },
+  { id:24, title:"Cinema with friends",      amount:14.50,  category:"fun",       date:"2026-06-19" },
+  { id:25, title:"Pharmacy — vitamins",      amount:9.90,   category:"health",    date:"2026-06-20" },
+  { id:26, title:"Lidl weekly shop",         amount:41.20,  category:"food",      date:"2026-06-21" },
+  { id:27, title:"Bus ticket",               amount:4.80,   category:"transport", date:"2026-06-24" },
+  { id:28, title:"Spotify",                  amount:5.99,   category:"fun",       date:"2026-06-27" },
+  { id:29, title:"Stationery / pens",        amount:8.40,   category:"other",     date:"2026-06-28" },
+
+  // July 2026 (partial month)
+  { id:30, title:"Rent — July",              amount:480.00, category:"rent",      date:"2026-07-01" },
+  { id:31, title:"Deutschlandticket",        amount:49.00,  category:"transport", date:"2026-07-01" },
+  { id:32, title:"Rewe grocery shop",        amount:36.60,  category:"food",      date:"2026-07-02" },
+];
+
+const MONTHS = [
+  { key: "2026-05", label: "May 2026" },
+  { key: "2026-06", label: "June 2026" },
+  { key: "2026-07", label: "July 2026" },
+];
+
+function todayStr() { return "2026-07-01"; } // fixed so dates look historical
+
+function App() {
+  const [page, setPage]               = useState("dashboard");
+  const [menuOpen, setMenuOpen]       = useState(false);
+  const [expenses, setExpenses]       = useState(SEED);
+  const [budget, setBudget]           = useState(700);
+  const [budgetDraft, setBudgetDraft] = useState("");
+  const [filterCat, setFilterCat]     = useState("all");
+  const [filterMonth, setFilterMonth] = useState("2026-07");
+  const [title, setTitle]             = useState("");
+  const [amount, setAmount]           = useState("");
+  const [category, setCategory]       = useState("food");
+  const [date, setDate]               = useState(todayStr());
+  const [settingsTab, setSettingsTab] = useState("profile");
+  const [toggles, setToggles]         = useState({ notifications: true, darkmode: false, autosave: true });
+
+  function addExpense() {
+    if (!title.trim() || !amount || Number(amount) <= 0) return;
+    setExpenses(prev => [{ id: Date.now(), title: title.trim(), amount: parseFloat(amount), category, date }, ...prev]);
+    setTitle(""); setAmount("");
+  }
+
+  function delExpense(id) { setExpenses(prev => prev.filter(e => e.id !== id)); }
+
+  function applyBudget() {
+    const v = parseFloat(budgetDraft);
+    if (!isNaN(v) && v > 0) { setBudget(v); setBudgetDraft(""); }
+  }
+
+  function toggleSetting(key) { setToggles(prev => ({ ...prev, [key]: !prev[key] })); }
+
+  // filtered for dashboard
+  const monthExpenses = useMemo(() =>
+    expenses.filter(e => e.date.startsWith(filterMonth)), [expenses, filterMonth]);
+
+  const filtered = useMemo(() =>
+    filterCat === "all" ? monthExpenses : monthExpenses.filter(e => e.category === filterCat),
+    [monthExpenses, filterCat]);
+
+  const sorted = [...filtered].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  const totalSpent = useMemo(() => monthExpenses.reduce((s, e) => s + e.amount, 0), [monthExpenses]);
+  const remaining = budget - totalSpent;
+  const pctUsed = Math.min(100, (totalSpent / budget) * 100);
+  const budgetColor = pctUsed >= 90 ? "#C0392B" : pctUsed >= 70 ? "#B87020" : "#2A7A4B";
+
+  const catTotals = useMemo(() => {
+    const t = {}; Object.keys(CATS).forEach(k => t[k] = 0);
+    monthExpenses.forEach(e => { t[e.category] = (t[e.category] || 0) + e.amount; });
+    return t;
+  }, [monthExpenses]);
+
+  const maxCat = Math.max(...Object.values(catTotals), 1);
+
+  const biggestCat = useMemo(() => {
+    let max = null, mv = 0;
+    Object.entries(catTotals).forEach(([k, v]) => { if (v > mv) { mv = v; max = k; } });
+    return max ? CATS[max].label : "—";
+  }, [catTotals]);
+
+  // reports data — per month totals
+  const monthTotals = useMemo(() => {
+    return MONTHS.map(m => ({
+      ...m,
+      total: expenses.filter(e => e.date.startsWith(m.key)).reduce((s, e) => s + e.amount, 0)
+    }));
+  }, [expenses]);
+
+  const maxMonth = Math.max(...monthTotals.map(m => m.total), 1);
+
+  // category totals across ALL months for reports
+  const allCatTotals = useMemo(() => {
+    const t = {}; Object.keys(CATS).forEach(k => t[k] = 0);
+    expenses.forEach(e => { t[e.category] = (t[e.category] || 0) + e.amount; });
+    return t;
+  }, [expenses]);
+  const maxAllCat = Math.max(...Object.values(allCatTotals), 1);
+
+  const navItems = [
+    { key: "dashboard", label: "Dashboard" },
+    { key: "reports",   label: "Reports" },
+    { key: "settings",  label: "Settings" },
+  ];
+
+  return (
+    <div>
+      {/* NAVBAR */}
+      <nav className="nav">
+        <div className="nav-brand">
+          <div className="nav-icon">💸</div>
+          Trackr
+        </div>
+        <div className={"nav-links" + (menuOpen ? " open" : "")}>
+          {navItems.map(n => (
+            <button key={n.key} className={"nav-link" + (page === n.key ? " active" : "")} onClick={() => { setPage(n.key); setMenuOpen(false); }}>{n.label}</button>
+          ))}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div className="nav-avatar">AB</div>
+          <button className="hamburger" onClick={() => setMenuOpen(o => !o)} aria-label="Menu">
+            {menuOpen ? "✕" : "☰"}
+          </button>
+        </div>
+      </nav>
+
+      {/* HERO */}
+      <div className="hero">
+        <h1>{page === "dashboard" ? "My Expenses" : page === "reports" ? "Reports & Insights" : "Account Settings"}</h1>
+        <p>{page === "dashboard" ? "Track your spending month by month and stay within budget." : page === "reports" ? "A breakdown of your spending trends over the last 3 months." : "Manage your profile, budget and preferences."}</p>
+      </div>
+
+      {/* ── DASHBOARD ── */}
+      {page === "dashboard" && (
+        <div className="page">
+          <div className="stats-grid">
+            <div className="scard accent">
+              <div className="sl">Total spent</div>
+              <div className="sv">€{totalSpent.toFixed(2)}</div>
+              <div className="ss">{monthExpenses.length} transactions</div>
+            </div>
+            <div className="scard">
+              <div className="sl">Monthly budget</div>
+              <div className="sv">€{budget.toFixed(2)}</div>
+              <div className="ss">Set for this month</div>
+            </div>
+            <div className={"scard " + (remaining >= 0 ? "pos" : "neg")}>
+              <div className="sl">{remaining >= 0 ? "Remaining" : "Over budget"}</div>
+              <div className="sv">€{Math.abs(remaining).toFixed(2)}</div>
+              <div className="ss">{pctUsed.toFixed(0)}% of budget used</div>
+            </div>
+            <div className="scard">
+              <div className="sl">Top category</div>
+              <div className="sv" style={{ fontSize:14, paddingTop:4 }}>{biggestCat}</div>
+              <div className="ss">Highest this month</div>
+            </div>
+          </div>
+
+          <div className="main-grid">
+            <div>
+              <div className="card">
+                <div className="card-head"><h2>Add expense</h2></div>
+                <div className="frow">
+                  <div className="field"><label>Description</label>
+                    <input type="text" placeholder="e.g. Grocery run" value={title} onChange={e => setTitle(e.target.value)} onKeyDown={e => e.key === "Enter" && addExpense()} />
+                  </div>
+                  <div className="field"><label>Amount (€)</label>
+                    <input type="number" step="0.01" min="0" placeholder="0.00" value={amount} onChange={e => setAmount(e.target.value)} />
+                  </div>
+                </div>
+                <div className="frow">
+                  <div className="field"><label>Category</label>
+                    <select value={category} onChange={e => setCategory(e.target.value)}>
+                      {Object.entries(CATS).map(([k, c]) => <option key={k} value={k}>{c.label}</option>)}
+                    </select>
+                  </div>
+                  <div className="field"><label>Date</label>
+                    <input type="date" value={date} onChange={e => setDate(e.target.value)} />
+                  </div>
+                </div>
+                <button className="submit-btn" onClick={addExpense} disabled={!title.trim() || !amount}>Add expense</button>
+              </div>
+
+              <div className="card">
+                <div className="card-head"><h2>Transactions</h2><span>{sorted.length} entries</span></div>
+
+                <div className="month-tabs">
+                  {MONTHS.map(m => (
+                    <button key={m.key} className={"mtab" + (filterMonth === m.key ? " active" : "")} onClick={() => setFilterMonth(m.key)}>{m.label}</button>
+                  ))}
+                </div>
+
+                <div className="chips">
+                  <button className={"chip" + (filterCat === "all" ? " active" : "")} onClick={() => setFilterCat("all")}>All</button>
+                  {Object.entries(CATS).map(([k, c]) => (
+                    <button key={k} className={"chip" + (filterCat === k ? " active" : "")} onClick={() => setFilterCat(k)}>{c.label}</button>
+                  ))}
+                </div>
+
+                {sorted.length === 0
+                  ? <div className="empty"><span>📭</span>No expenses found for this filter.</div>
+                  : sorted.map(exp => (
+                    <div className="exp-row" key={exp.id}>
+                      <span className="exp-dot" style={{ background: CATS[exp.category].color }}></span>
+                      <div className="exp-info">
+                        <div className="exp-title">{exp.title}</div>
+                        <div className="exp-meta">{CATS[exp.category].label} · {exp.date}</div>
+                      </div>
+                      <span className="exp-amt">€{exp.amount.toFixed(2)}</span>
+                      <button className="exp-del" onClick={() => delExpense(exp.id)}>×</button>
+                    </div>
+                  ))
+                }
+              </div>
+            </div>
+
+            <div>
+              <div className="card">
+                <div className="card-head"><h2>Spending by category</h2></div>
+                {Object.entries(catTotals).sort((a,b) => b[1]-a[1]).map(([k, v]) => (
+                  <div className="bar-row" key={k}>
+                    <div className="bar-head"><b>{CATS[k].label}</b><span>€{v.toFixed(2)}</span></div>
+                    <div className="bar-track">
+                      <div className="bar-fill" style={{ width: ((v/maxCat)*100)+"%", background: CATS[k].color }}></div>
+                    </div>
+                  </div>
+                ))}
+
+                <div className="bdg-section">
+                  <div className="bdg-top"><span>Budget used</span><b style={{ color: budgetColor }}>{pctUsed.toFixed(0)}%</b></div>
+                  <div className="bdg-track">
+                    <div className="bdg-fill" style={{ width: pctUsed+"%", background: budgetColor }}></div>
+                  </div>
+                  <div className="bdg-row">
+                    <input type="number" placeholder="Set new budget (€)" value={budgetDraft} onChange={e => setBudgetDraft(e.target.value)} onKeyDown={e => e.key === "Enter" && applyBudget()} />
+                    <button onClick={applyBudget}>Update</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── REPORTS ── */}
+      {page === "reports" && (
+        <div className="page">
+          <div className="page-title">Spending overview</div>
+          <div className="page-sub">Last 3 months · All categories</div>
+
+          <div className="report-grid">
+            <div className="card">
+              <div className="card-head"><h2>Monthly totals</h2></div>
+              <div className="month-compare-row">
+                {monthTotals.map((m, i) => {
+                  const prev = monthTotals[i-1];
+                  const diff = prev ? ((m.total - prev.total) / prev.total * 100).toFixed(0) : null;
+                  const isBest = m.total === Math.min(...monthTotals.map(x => x.total));
+                  return (
+                    <div key={m.key} className={"month-card" + (isBest ? " best" : i === 2 ? " worst" : "")}>
+                      <div className="mc-month">{m.label}</div>
+                      <div className="mc-val">€{m.total.toFixed(0)}</div>
+                      {diff && <div className="mc-diff" style={{ color: diff > 0 ? "#C0392B" : "#2A7A4B" }}>{diff > 0 ? "↑" : "↓"} {Math.abs(diff)}% vs prev</div>}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {monthTotals.map(m => (
+                <div className="big-bar-row" key={m.key}>
+                  <div className="big-bar-label">{m.label.split(" ")[0]}</div>
+                  <div className="big-bar-track">
+                    <div className={"big-bar-fill" + (m.total < 600 ? " low" : m.total < 750 ? " mid" : "")}
+                      style={{ width: ((m.total/maxMonth)*100)+"%", minWidth: 36 }}>
+                      €{m.total.toFixed(0)}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="card">
+              <div className="card-head"><h2>All-time by category</h2></div>
+              {Object.entries(allCatTotals).sort((a,b) => b[1]-a[1]).map(([k, v]) => (
+                <div className="bar-row" key={k}>
+                  <div className="bar-head"><b>{CATS[k].label}</b><span>€{v.toFixed(2)}</span></div>
+                  <div className="bar-track">
+                    <div className="bar-fill" style={{ width: ((v/maxAllCat)*100)+"%", background: CATS[k].color }}></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="card">
+              <div className="card-head"><h2>Recent transactions</h2><span>All time</span></div>
+              {[...expenses].sort((a,b) => new Date(b.date)-new Date(a.date)).slice(0,8).map(exp => (
+                <div className="exp-row" key={exp.id}>
+                  <span className="exp-dot" style={{ background: CATS[exp.category].color }}></span>
+                  <div className="exp-info">
+                    <div className="exp-title">{exp.title}</div>
+                    <div className="exp-meta">{exp.date}</div>
+                  </div>
+                  <span className="exp-amt">€{exp.amount.toFixed(2)}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="card">
+              <div className="card-head"><h2>Quick stats</h2></div>
+              {[
+                { label: "Total transactions", val: expenses.length },
+                { label: "All-time spending", val: "€" + expenses.reduce((s,e) => s+e.amount, 0).toFixed(2) },
+                { label: "Average per month", val: "€" + (expenses.reduce((s,e) => s+e.amount,0) / 3).toFixed(2) },
+                { label: "Largest expense", val: "€" + Math.max(...expenses.map(e => e.amount)).toFixed(2) },
+                { label: "Smallest expense", val: "€" + Math.min(...expenses.map(e => e.amount)).toFixed(2) },
+              ].map((s, i) => (
+                <div className="setting-row" key={i}>
+                  <div className="setting-info"><h4>{s.label}</h4></div>
+                  <b style={{ fontSize: 15 }}>{s.val}</b>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── SETTINGS ── */}
+      {page === "settings" && (
+        <div className="page">
+          <div className="settings-grid">
+            <div className="settings-nav">
+              {["profile","budget","notifications","danger"].map(t => (
+                <div key={t} className={"snav-item" + (settingsTab === t ? " active" : "")} onClick={() => setSettingsTab(t)}>
+                  {t === "profile" ? "👤 Profile" : t === "budget" ? "💰 Budget" : t === "notifications" ? "🔔 Notifications" : "⚠️ Danger zone"}
+                </div>
+              ))}
+            </div>
+
+            <div className="settings-content">
+              {settingsTab === "profile" && (
+                <div className="card">
+                  <div className="card-head"><h2>Profile</h2></div>
+                  <div className="profile-avatar">AB</div>
+                  <div className="field" style={{ marginBottom: 10 }}><label>Full name</label><input className="input-plain" defaultValue="Amanta Baby" /></div>
+                  <div className="field" style={{ marginBottom: 10 }}><label>Email</label><input className="input-plain" defaultValue="amantababy0@gmail.com" /></div>
+                  <div className="field" style={{ marginBottom: 14 }}><label>Currency</label>
+                    <select className="input-plain"><option>€ Euro</option><option>$ Dollar</option><option>£ Pound</option></select>
+                  </div>
+                  <button className="save-btn">Save changes</button>
+                </div>
+              )}
+
+              {settingsTab === "budget" && (
+                <div className="card">
+                  <div className="card-head"><h2>Budget settings</h2></div>
+                  <div className="field" style={{ marginBottom: 14 }}><label>Monthly budget (€)</label>
+                    <input className="input-plain" type="number" defaultValue={budget} onChange={e => setBudget(Number(e.target.value))} />
+                  </div>
+                  {["food","transport","rent","fun","health","other"].map(k => (
+                    <div className="field" style={{ marginBottom: 10 }} key={k}><label>Budget cap — {CATS[k].label}</label>
+                      <input className="input-plain" type="number" placeholder="No limit set" />
+                    </div>
+                  ))}
+                  <button className="save-btn" style={{ marginTop: 6 }}>Save budget</button>
+                </div>
+              )}
+
+              {settingsTab === "notifications" && (
+                <div className="card">
+                  <div className="card-head"><h2>Notifications</h2></div>
+                  {[
+                    { key: "notifications", label: "Budget alerts", desc: "Get notified when you reach 80% of your monthly budget" },
+                    { key: "autosave",      label: "Auto-save entries", desc: "Automatically save expense drafts as you type" },
+                    { key: "darkmode",      label: "Dark mode", desc: "Switch to a dark colour theme (coming soon)" },
+                  ].map(item => (
+                    <div className="setting-row" key={item.key}>
+                      <div className="setting-info"><h4>{item.label}</h4><p>{item.desc}</p></div>
+                      <button className={"toggle" + (toggles[item.key] ? " on" : "")} onClick={() => toggleSetting(item.key)}></button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {settingsTab === "danger" && (
+                <div className="card">
+                  <div className="card-head"><h2>Danger zone</h2></div>
+                  <div className="setting-row">
+                    <div className="setting-info"><h4>Clear all transactions</h4><p>Permanently delete all expense records</p></div>
+                    <button className="danger-btn" onClick={() => { if (confirm("Clear all transactions?")) setExpenses([]); }}>Clear all</button>
+                  </div>
+                  <div className="setting-row">
+                    <div className="setting-info"><h4>Reset to demo data</h4><p>Restore the original sample expenses</p></div>
+                    <button className="danger-btn" onClick={() => setExpenses(SEED)}>Reset data</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <footer className="footer"><strong>Trackr</strong> · Personal expense manager</footer>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
